@@ -23,10 +23,21 @@ import ArchitectLogin from '../modules/architect/pages/ArchitectLogin';
 import ArchitectRegister from '../modules/architect/pages/ArchitectRegister';
 import ArchitectDashboardPage from '../modules/architect/pages/ArchitectDashboardPage';
 import AddDesignPage from '../modules/architect/pages/AddDesignPage';
+
 import GroundFloorDimensionsPage from '../modules/architect/pages/GroundFloorDimensionsPage';
 import FirstFloorDimensionsPage from '../modules/architect/pages/FirstFloorDimensionsPage';
 import RoofSlabDetailsPage from '../modules/architect/pages/RoofSlabDetailsPage';
+
 import HouseConstructionBoqPage from '../modules/architect/pages/HouseConstructionBoqPage';
+
+import GroundFloorFinishingPage from '../modules/architect/pages/GroundFloorFinishingPage';
+import GroundFloorFinishingPart2Page from '../modules/architect/pages/GroundFloorFinishingPart2Page';
+
+import FirstFloorFinishingPage from '../modules/architect/pages/FirstFloorFinishingPage';
+import FirstFloorFinishingPart2Page from '../modules/architect/pages/FirstFloorFinishingPart2Page';
+
+import FinishingBoqPage from '../modules/architect/pages/FinishingBoqPage';
+
 import PreviewDesignPage from '../modules/architect/pages/PreviewDesignPage';
 import DesignPublishedPage from '../modules/architect/pages/DesignPublishedPage';
 import DesignDetailsPage from '../modules/architect/pages/DesignDetailsPage';
@@ -53,10 +64,21 @@ const ARCHITECT_NAV = [
         to: '/architect/add-design',
         matchPaths: [
             '/architect/add-design',
+
             '/architect/ground-floor-dimensions',
             '/architect/first-floor-dimensions',
+
             '/architect/roof-slab-details',
             '/architect/house-construction-boq',
+
+            '/architect/ground-floor-finishing',
+            '/architect/ground-floor-finishing-part2',
+
+            '/architect/first-floor-finishing',
+            '/architect/first-floor-finishing-part2',
+
+            '/architect/finishing-boq',
+
             '/architect/preview-design',
             '/architect/design-published',
         ],
@@ -148,7 +170,6 @@ function ArchitectProtectedRoute({ children }) {
         };
     }, []);
 
-    // Session verification loader
     if (status === 'checking') {
         return (
             <div className="flex min-h-screen items-center justify-center bg-gray-50">
@@ -163,7 +184,6 @@ function ArchitectProtectedRoute({ children }) {
         );
     }
 
-    // Redirect unauthenticated users
     if (status === 'unauthenticated') {
         return (
             <Navigate
@@ -203,16 +223,50 @@ function PlaceholderScreen({ title }) {
 function ArchitectShell() {
     const { pathname } = useLocation();
 
-    const isProfile = pathname.includes('/architect/profile');
-    const isDesignDetails = pathname.includes('/architect/design-details');
-    const isMyDesigns = pathname.includes('/architect/my-designs');
-    const isPublished = pathname.includes('/architect/design-published');
-    const isPreview = pathname.includes('/architect/preview-design');
-    const isBoq = pathname.includes('/architect/house-construction-boq');
-    const isRoofSlab = pathname.includes('/architect/roof-slab-details');
-    const isFirstFloor = pathname.includes('/architect/first-floor-dimensions');
-    const isGroundFloor = pathname.includes('/architect/ground-floor-dimensions');
-    const isAddDesign = pathname.includes('/architect/add-design');
+    const isProfile =
+        pathname.includes('/architect/profile');
+
+    const isDesignDetails =
+        pathname.includes('/architect/design-details');
+
+    const isMyDesigns =
+        pathname.includes('/architect/my-designs');
+
+    const isPublished =
+        pathname.includes('/architect/design-published');
+
+    const isPreview =
+        pathname.includes('/architect/preview-design');
+
+    const isFinishingBoq =
+        pathname.includes('/architect/finishing-boq');
+
+    const isGroundFloorFinishingPart2 =
+        pathname.includes('/architect/ground-floor-finishing-part2');
+
+    const isFirstFloorFinishingPart2 =
+        pathname.includes('/architect/first-floor-finishing-part2');
+
+    const isGroundFloorFinishing =
+        pathname.includes('/architect/ground-floor-finishing');
+
+    const isFirstFloorFinishing =
+        pathname.includes('/architect/first-floor-finishing');
+
+    const isBoq =
+        pathname.includes('/architect/house-construction-boq');
+
+    const isRoofSlab =
+        pathname.includes('/architect/roof-slab-details');
+
+    const isFirstFloor =
+        pathname.includes('/architect/first-floor-dimensions');
+
+    const isGroundFloor =
+        pathname.includes('/architect/ground-floor-dimensions');
+
+    const isAddDesign =
+        pathname.includes('/architect/add-design');
 
     let pageTitle = 'Dashboard';
     let breadcrumb = '';
@@ -222,38 +276,72 @@ function ArchitectShell() {
         pageTitle = 'Profile';
         breadcrumb = 'Designs > My Designs > Profile';
         unreadCount = 1;
+
     } else if (isDesignDetails) {
         pageTitle = 'Design Details';
-        breadcrumb = 'Designs > Preview & Publish > Design Details';
+        breadcrumb = 'Designs > My Designs > Design Details';
         unreadCount = 1;
+
     } else if (isMyDesigns) {
         pageTitle = 'My Designs';
         breadcrumb = 'Designs > My Designs';
         unreadCount = 1;
+
     } else if (isPublished) {
         pageTitle = 'Design Published!';
         breadcrumb = 'Designs > Preview & Publish > Design Published';
         unreadCount = 1;
+
     } else if (isPreview) {
         pageTitle = 'Preview House Design';
         breadcrumb = 'Designs > Preview Design';
         unreadCount = 1;
+
+    } else if (isFinishingBoq) {
+        pageTitle = 'Finishing BOQ';
+        breadcrumb = 'Designs > Finishing > Finishing BOQ';
+        unreadCount = 1;
+
+    } else if (isGroundFloorFinishingPart2) {
+        pageTitle = 'Ground Floor Finishing - Part 2';
+        breadcrumb = 'Designs > Finishing > Ground Floor > Part 2';
+        unreadCount = 1;
+
+    } else if (isFirstFloorFinishingPart2) {
+        pageTitle = 'First Floor Finishing - Part 2';
+        breadcrumb = 'Designs > Finishing > First Floor > Part 2';
+        unreadCount = 1;
+
+    } else if (isGroundFloorFinishing) {
+        pageTitle = 'Ground Floor Finishing';
+        breadcrumb = 'Designs > Finishing > Ground Floor > Part 1';
+        unreadCount = 1;
+
+    } else if (isFirstFloorFinishing) {
+        pageTitle = 'First Floor Finishing';
+        breadcrumb = 'Designs > Finishing > First Floor > Part 1';
+        unreadCount = 1;
+
     } else if (isBoq) {
         pageTitle = 'House Construction BOQ';
-        breadcrumb = 'My Designs > BOQ Details';
+        breadcrumb = 'Designs > Create New Design > House Construction BOQ';
         unreadCount = 1;
+
     } else if (isRoofSlab) {
         pageTitle = 'Enter Roof / Slab Details';
         breadcrumb = 'Designs > Create New Design > Roof / Slab Details';
         unreadCount = 1;
+
     } else if (isFirstFloor) {
         pageTitle = 'First Floor Dimensions';
         breadcrumb = 'Designs > Create New Design > Dimensions';
         unreadCount = 1;
+
     } else if (isGroundFloor) {
         pageTitle = 'Ground Floor Dimensions';
         breadcrumb = 'Designs > Create New Design > Dimensions';
         unreadCount = 1;
+
     } else if (isAddDesign) {
         pageTitle = 'Add House Design';
         breadcrumb = 'Designs > Create New Design';
@@ -280,13 +368,16 @@ export default function AppRoutes() {
     return (
         <Routes>
 
-            {/* Public Home Page */}
+            {/* PUBLIC HOME PAGE */}
+
             <Route
                 path="/"
                 element={<WelcomePage />}
             />
 
-            {/* Architect Authentication */}
+
+            {/* ARCHITECT AUTHENTICATION */}
+
             <Route
                 path="/architect/login"
                 element={<ArchitectLogin />}
@@ -298,7 +389,7 @@ export default function AppRoutes() {
             />
 
 
-            {/* Vendor & Customer Placeholder Routes */}
+            {/* VENDOR & CUSTOMER PLACEHOLDER ROUTES */}
 
             <Route
                 path="/vendor/login"
@@ -321,7 +412,7 @@ export default function AppRoutes() {
             />
 
 
-            {/* Protected Architect Dashboard Routes */}
+            {/* PROTECTED ARCHITECT ROUTES */}
 
             <Route
                 path="/architect"
@@ -331,6 +422,11 @@ export default function AppRoutes() {
                     </ArchitectProtectedRoute>
                 }
             >
+
+                <Route
+                    index
+                    element={<Navigate to="dashboard" replace />}
+                />
 
                 <Route
                     path="dashboard"
@@ -362,6 +458,43 @@ export default function AppRoutes() {
                     element={<HouseConstructionBoqPage />}
                 />
 
+
+                {/* GROUND FLOOR FINISHING */}
+
+                <Route
+                    path="ground-floor-finishing"
+                    element={<GroundFloorFinishingPage />}
+                />
+
+                <Route
+                    path="ground-floor-finishing-part2"
+                    element={<GroundFloorFinishingPart2Page />}
+                />
+
+
+                {/* FIRST FLOOR FINISHING */}
+
+                <Route
+                    path="first-floor-finishing"
+                    element={<FirstFloorFinishingPage />}
+                />
+
+                <Route
+                    path="first-floor-finishing-part2"
+                    element={<FirstFloorFinishingPart2Page />}
+                />
+
+
+                {/* FINISHING BOQ */}
+
+                <Route
+                    path="finishing-boq"
+                    element={<FinishingBoqPage />}
+                />
+
+
+                {/* PREVIEW AND PUBLISH */}
+
                 <Route
                     path="preview-design"
                     element={<PreviewDesignPage />}
@@ -390,7 +523,7 @@ export default function AppRoutes() {
             </Route>
 
 
-            {/* Default Route */}
+            {/* DEFAULT ROUTE */}
 
             <Route
                 path="*"

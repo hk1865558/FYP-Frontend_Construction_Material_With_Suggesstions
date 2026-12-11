@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 
@@ -13,9 +12,9 @@ import {
     DoorOpen,
     Ruler,
     Layers,
-    ClipboardList,
     LoaderCircle,
     Eye,
+    Package,
 } from 'lucide-react';
 
 import api from '../../../services/api';
@@ -24,12 +23,10 @@ import api from '../../../services/api';
 // HELPERS
 // --------------------------------------------------
 
+const TOTAL_SECTIONS = 9;
+
 const displayValue = (value, suffix = '') => {
-    if (
-        value === null ||
-        value === undefined ||
-        value === ''
-    ) {
+    if (value === null || value === undefined || value === '') {
         return 'Not entered yet';
     }
 
@@ -52,17 +49,11 @@ const formatDimension = (length, width) => {
 };
 
 const getFloorNumber = (item, floors = []) => {
-    if (
-        item?.FloorNumber !== undefined &&
-        item?.FloorNumber !== null
-    ) {
+    if (item?.FloorNumber !== undefined && item?.FloorNumber !== null) {
         return Number(item.FloorNumber);
     }
 
-    if (
-        item?.floorNumber !== undefined &&
-        item?.floorNumber !== null
-    ) {
+    if (item?.floorNumber !== undefined && item?.floorNumber !== null) {
         return Number(item.floorNumber);
     }
 
@@ -70,8 +61,7 @@ const getFloorNumber = (item, floors = []) => {
 
     const matchingFloor = floors.find(
         (floor) =>
-            Number(floor.FloorID ?? floor.floorId) ===
-            Number(floorId)
+            Number(floor.FloorID ?? floor.floorId) === Number(floorId)
     );
 
     return Number(
@@ -83,9 +73,9 @@ const getFloorNumber = (item, floors = []) => {
 
 const isMissing = (value) => {
     return (
-        typeof value !== 'string' ||
-        value.trim() === '' ||
-        value.includes('Not entered yet')
+        value === null ||
+        value === undefined ||
+        (typeof value === 'string' && value.trim() === '')
     );
 };
 
@@ -99,17 +89,32 @@ const isValidPositiveNumber = (value) => {
     );
 };
 
+const isValidNonNegativeNumber = (value) => {
+    return (
+        value !== null &&
+        value !== undefined &&
+        value !== '' &&
+        Number.isFinite(Number(value)) &&
+        Number(value) >= 0
+    );
+};
+
+const isValidBoolean = (value) => {
+    return (
+        value === true ||
+        value === false ||
+        value === 1 ||
+        value === 0 ||
+        value === '1' ||
+        value === '0'
+    );
+};
+
 const getFileName = (file) =>
     file.FileName || file.fileName || 'Uploaded file';
 
 const getFilePurpose = (file) =>
     file.FilePurpose || file.filePurpose || 'Design file';
-
-const getRoomName = (room) =>
-    room.RoomName || room.roomName || 'Unnamed room';
-
-const getWallName = (wall) =>
-    wall.WallName || wall.wallName || 'Unnamed wall';
 
 const getBoqMaterial = (item) =>
     item.material || item.MaterialName || item.Material || '';
@@ -126,6 +131,255 @@ const getRoofValue = (roof, key) => {
     const pascalKey = key.charAt(0).toUpperCase() + key.slice(1);
 
     return roof[key] ?? roof[pascalKey];
+};
+
+const getPart1Value = (room, key) => {
+    const pascalKey = key.charAt(0).toUpperCase() + key.slice(1);
+
+    return room?.[key] ?? room?.[pascalKey];
+};
+
+const getPart2Value = (room, key) => {
+    const pascalKey = key.charAt(0).toUpperCase() + key.slice(1);
+
+    return room?.[key] ?? room?.[pascalKey];
+};
+
+const isBathroomRoom = (room) => {
+    const type = String(
+        room.roomType || room.RoomType || ''
+    ).toLowerCase();
+
+    return (
+        type.includes('bathroom') ||
+        type.includes('washroom') ||
+        type.includes('toilet')
+    );
+};
+
+const isKitchenRoom = (room) => {
+    const type = String(
+        room.roomType || room.RoomType || ''
+    ).toLowerCase();
+
+    return type.includes('kitchen');
+};
+
+// --------------------------------------------------
+// FINISHING PART 1 VALIDATION
+// --------------------------------------------------
+
+const validateFinishingPart1Room = (room) => {
+    const requiredFields = [
+        'flooringMaterial',
+        'skirtingMaterial',
+        'ceilingType',
+        'wallPaint',
+        'doorMaterial',
+        'doorPaint',
+        'windowMaterial',
+        'windowPaint',
+    ];
+
+    for (const field of requiredFields) {
+        if (isMissing(getPart1Value(room, field))) {
+            return false;
+        }
+    }
+
+    // windowGrid and glassType are not universally required.
+
+    const wallTileMaterial = getPart1Value(
+        room,
+        'wallTileMaterial'
+    );
+
+    const wallTileHeight = getPart1Value(
+        room,
+        'wallTileHeight'
+    );
+
+    if (
+        !isMissing(wallTileMaterial) &&
+        !isValidPositiveNumber(wallTileHeight)
+    ) {
+        return false;
+    }
+
+    const plasterRequired = getPart1Value(
+        room,
+        'plasterRequired'
+    );
+
+    if (!isValidBoolean(plasterRequired)) {
+        return false;
+    }
+
+    const plasterEnabled =
+        plasterRequired === true ||
+        plasterRequired === 1 ||
+        plasterRequired === '1';
+
+    if (
+        plasterEnabled &&
+        !isValidPositiveNumber(
+            getPart1Value(room, 'plasterHeight')
+        )
+    ) {
+        return false;
+    }
+
+    return true;
+};
+
+const validateFinishingPart1 = (response) => {
+    if (!response?.success || !Array.isArray(response.rooms)) {
+        return false;
+    }
+
+    if (response.rooms.length === 0) {
+        return false;
+    }
+
+    const settings = response.settings;
+
+    if (
+        !settings ||
+        !isValidPositiveNumber(settings.wallHeight) ||
+        !isValidPositiveNumber(settings.defaultWallThickness)
+    ) {
+        return false;
+    }
+
+    return response.rooms.every(validateFinishingPart1Room);
+};
+
+// --------------------------------------------------
+// FINISHING PART 2 VALIDATION
+// --------------------------------------------------
+
+const validateBathroomFittings = (room) => {
+    const requiredFields = [
+        ['ToiletQuantity', 'ToiletType'],
+        ['WashBasinQuantity', 'WashBasinType'],
+        ['ShowerQuantity', 'ShowerType'],
+        ['HandBidetQuantity', 'HandBidetType'],
+        ['BathroomTapsQuantity', 'BathroomTapsType'],
+    ];
+
+    return requiredFields.every(([quantityField, typeField]) => {
+        return (
+            isValidNonNegativeNumber(
+                getPart2Value(room, quantityField)
+            ) &&
+            !isMissing(getPart2Value(room, typeField))
+        );
+    });
+};
+
+const validateKitchenFittings = (room) => {
+    const requiredFields = [
+        'KitchenSinkQuantity',
+        'KitchenPlatformLength',
+        'CabinetBaseLength',
+        'CabinetWallLength',
+        'KitchenTapsQuantity',
+    ];
+
+    if (
+        !requiredFields.every((field) =>
+            isValidNonNegativeNumber(getPart2Value(room, field))
+        )
+    ) {
+        return false;
+    }
+
+    const requiredTextFields = [
+        'KitchenSinkType',
+        'KitchenPlatformMaterial',
+        'CabinetMaterial',
+        'CabinetFinish',
+        'KitchenTapsType',
+    ];
+
+    return requiredTextFields.every(
+        (field) => !isMissing(getPart2Value(room, field))
+    );
+};
+
+const validateElectricalFittings = (room) => {
+    const quantityFields = [
+        'Lights',
+        'Fans',
+        'Switches',
+        'Sockets',
+        'ExhaustFans',
+    ];
+
+    const requiredTextFields = [
+        'LightType',
+        'LightWire',
+        'SocketWire',
+    ];
+
+    const quantitiesValid = quantityFields.every((field) =>
+        isValidNonNegativeNumber(getPart2Value(room, field))
+    );
+
+    const textValid = requiredTextFields.every(
+        (field) => !isMissing(getPart2Value(room, field))
+    );
+
+    return quantitiesValid && textValid;
+};
+
+const validateFinishingPart2Room = (room) => {
+    if (!validateElectricalFittings(room)) {
+        return false;
+    }
+
+    if (isBathroomRoom(room) && !validateBathroomFittings(room)) {
+        return false;
+    }
+
+    if (isKitchenRoom(room) && !validateKitchenFittings(room)) {
+        return false;
+    }
+
+    return true;
+};
+
+const validateFinishingPart2 = (response) => {
+    if (!response?.success || !Array.isArray(response.rooms)) {
+        return false;
+    }
+
+    if (response.rooms.length === 0) {
+        return false;
+    }
+
+    return response.rooms.every(validateFinishingPart2Room);
+};
+
+// --------------------------------------------------
+// BOQ VALIDATION
+// --------------------------------------------------
+
+const validBoqItem = (item) => {
+    return (
+        Boolean(getBoqMaterial(item)) &&
+        isValidPositiveNumber(getBoqQuantity(item)) &&
+        Boolean(getBoqUnit(item))
+    );
+};
+
+const getFinishingBoqFloorItems = (items, floorNumber) => {
+    if (!Array.isArray(items)) return [];
+
+    return items.filter(
+        (item) =>
+            Number(item.floorNumber ?? item.FloorNumber) === floorNumber
+    );
 };
 
 // --------------------------------------------------
@@ -146,13 +400,25 @@ export default function PreviewDesignPage() {
     const [rooms, setRooms] = useState([]);
     const [walls, setWalls] = useState([]);
     const [roomWalls, setRoomWalls] = useState([]);
-    const [openings, setOpenings] = useState([]);
     const [files, setFiles] = useState([]);
 
     const [roofSlab, setRoofSlab] = useState(null);
     const [boq, setBoq] = useState(null);
 
+    const [finishingPart1, setFinishingPart1] = useState({
+        groundFloor: null,
+        firstFloor: null,
+    });
+
+    const [finishingPart2, setFinishingPart2] = useState({
+        groundFloor: null,
+        firstFloor: null,
+    });
+
+    const [finishingBoq, setFinishingBoq] = useState(null);
+
     const [activeSection, setActiveSection] = useState(null);
+
     const [publishValidationError, setPublishValidationError] =
         useState('');
 
@@ -165,7 +431,9 @@ export default function PreviewDesignPage() {
 
         const fetchDesignData = async () => {
             if (!designId) {
-                setError('Design ID is missing. Please return to My Designs.');
+                setError(
+                    'Design ID is missing. Please return to My Designs.'
+                );
                 setLoading(false);
                 return;
             }
@@ -176,15 +444,44 @@ export default function PreviewDesignPage() {
 
                 const results = await Promise.allSettled([
                     api.get(`/architect/designs/${designId}`),
+
                     api.get(`/architect/designs/${designId}/roof-slabs`),
+
                     api.get(`/architect/designs/${designId}/boq`),
+
+                    api.get(
+                        `/architect/designs/${designId}/floors/0/finishing`
+                    ),
+
+                    api.get(
+                        `/architect/designs/${designId}/floors/1/finishing`
+                    ),
+
+                    api.get(
+                        `/architect/designs/${designId}/floors/0/finishing-part2`
+                    ),
+
+                    api.get(
+                        `/architect/designs/${designId}/floors/1/finishing-part2`
+                    ),
+
+                    api.post(
+                        `/architect/designs/${designId}/finishing-boq/recalculate`
+                    ),
                 ]);
 
                 if (!mounted) return;
 
-                const designResult = results[0];
-                const roofResult = results[1];
-                const boqResult = results[2];
+                const [
+                    designResult,
+                    roofResult,
+                    boqResult,
+                    groundPart1Result,
+                    firstPart1Result,
+                    groundPart2Result,
+                    firstPart2Result,
+                    finishingBoqResult,
+                ] = results;
 
                 if (designResult.status === 'rejected') {
                     throw designResult.reason;
@@ -206,9 +503,9 @@ export default function PreviewDesignPage() {
                 setRooms(designResponse.rooms || []);
                 setWalls(designResponse.walls || []);
                 setRoomWalls(designResponse.roomWalls || []);
-                setOpenings(designResponse.openings || []);
                 setFiles(designResponse.files || []);
 
+                // Roof slab
                 if (roofResult.status === 'fulfilled') {
                     setRoofSlab(
                         roofResult.value.data?.roofSlab || null
@@ -221,16 +518,94 @@ export default function PreviewDesignPage() {
                     setRoofSlab(null);
                 }
 
+                // Construction BOQ (validation only; not displayed)
                 if (boqResult.status === 'fulfilled') {
-                    setBoq(
-                        boqResult.value.data?.boq || null
-                    );
+                    setBoq(boqResult.value.data?.boq || null);
                 } else {
                     console.error(
-                        'BOQ details could not be loaded:',
+                        'Construction BOQ could not be loaded:',
                         boqResult.reason
                     );
                     setBoq(null);
+                }
+
+                // Ground Floor Finishing Part 1
+                setFinishingPart1((previous) => ({
+                    ...previous,
+                    groundFloor:
+                        groundPart1Result.status === 'fulfilled'
+                            ? groundPart1Result.value.data
+                            : null,
+                }));
+
+                if (groundPart1Result.status === 'rejected') {
+                    console.error(
+                        'Ground Floor Finishing Part 1 could not be loaded:',
+                        groundPart1Result.reason
+                    );
+                }
+
+                // First Floor Finishing Part 1
+                setFinishingPart1((previous) => ({
+                    ...previous,
+                    firstFloor:
+                        firstPart1Result.status === 'fulfilled'
+                            ? firstPart1Result.value.data
+                            : null,
+                }));
+
+                if (firstPart1Result.status === 'rejected') {
+                    console.error(
+                        'First Floor Finishing Part 1 could not be loaded:',
+                        firstPart1Result.reason
+                    );
+                }
+
+                // Ground Floor Finishing Part 2
+                setFinishingPart2((previous) => ({
+                    ...previous,
+                    groundFloor:
+                        groundPart2Result.status === 'fulfilled'
+                            ? groundPart2Result.value.data
+                            : null,
+                }));
+
+                if (groundPart2Result.status === 'rejected') {
+                    console.error(
+                        'Ground Floor Finishing Part 2 could not be loaded:',
+                        groundPart2Result.reason
+                    );
+                }
+
+                // First Floor Finishing Part 2
+                setFinishingPart2((previous) => ({
+                    ...previous,
+                    firstFloor:
+                        firstPart2Result.status === 'fulfilled'
+                            ? firstPart2Result.value.data
+                            : null,
+                }));
+
+                if (firstPart2Result.status === 'rejected') {
+                    console.error(
+                        'First Floor Finishing Part 2 could not be loaded:',
+                        firstPart2Result.reason
+                    );
+                }
+
+                // Finishing BOQ (validation only; not displayed)
+                if (finishingBoqResult.status === 'fulfilled') {
+                    const response = finishingBoqResult.value.data;
+
+                    setFinishingBoq(
+                        response?.success ? response : null
+                    );
+                } else {
+                    console.error(
+                        'Finishing BOQ could not be loaded:',
+                        finishingBoqResult.reason
+                    );
+                    setFinishingBoq(null);
                 }
             } catch (err) {
                 console.error(
@@ -298,21 +673,9 @@ export default function PreviewDesignPage() {
 
     const totalRooms = rooms.length;
 
-    const totalWalls = walls.length;
-
     // --------------------------------------------------
     // FLOOR DATA
     // --------------------------------------------------
-
-    const groundFloor = floors.find(
-        (floor) =>
-            Number(floor.FloorNumber ?? floor.floorNumber) === 0
-    );
-
-    const firstFloor = floors.find(
-        (floor) =>
-            Number(floor.FloorNumber ?? floor.floorNumber) === 1
-    );
 
     const groundRooms = rooms.filter(
         (room) => getFloorNumber(room, floors) === 0
@@ -384,7 +747,7 @@ export default function PreviewDesignPage() {
         roofHasValidValues(firstRoof);
 
     // --------------------------------------------------
-    // BOQ DATA
+    // CONSTRUCTION BOQ VALIDATION
     // --------------------------------------------------
 
     const groundBoq = Array.isArray(boq?.groundFloor)
@@ -395,14 +758,6 @@ export default function PreviewDesignPage() {
         ? boq.firstFloor
         : [];
 
-    const validBoqItem = (item) => {
-        return (
-            Boolean(getBoqMaterial(item)) &&
-            isValidPositiveNumber(getBoqQuantity(item)) &&
-            Boolean(getBoqUnit(item))
-        );
-    };
-
     const groundBoqComplete =
         groundBoq.length > 0 &&
         groundBoq.every(validBoqItem);
@@ -411,17 +766,60 @@ export default function PreviewDesignPage() {
         firstBoq.length > 0 &&
         firstBoq.every(validBoqItem);
 
-    const boqComplete =
+    const constructionBoqComplete =
         groundBoqComplete && firstBoqComplete;
+
+    // --------------------------------------------------
+    // FINISHING VALIDATION
+    // --------------------------------------------------
+
+    const groundPart1Complete =
+        validateFinishingPart1(finishingPart1.groundFloor);
+
+    const firstPart1Complete =
+        validateFinishingPart1(finishingPart1.firstFloor);
+
+    const groundPart2Complete =
+        validateFinishingPart2(finishingPart2.groundFloor);
+
+    const firstPart2Complete =
+        validateFinishingPart2(finishingPart2.firstFloor);
+
+    // --------------------------------------------------
+    // FINISHING BOQ VALIDATION
+    // --------------------------------------------------
+
+    const finishingBoqItems = Array.isArray(finishingBoq?.items)
+        ? finishingBoq.items
+        : [];
+
+    const groundFinishingBoq = getFinishingBoqFloorItems(
+        finishingBoqItems,
+        0
+    );
+
+    const firstFinishingBoq = getFinishingBoqFloorItems(
+        finishingBoqItems,
+        1
+    );
+
+    const finishingBoqComplete =
+        Boolean(finishingBoq?.success) &&
+        groundFinishingBoq.length > 0 &&
+        firstFinishingBoq.length > 0 &&
+        finishingBoqItems.every(validBoqItem);
 
     // --------------------------------------------------
     // PLOT AND FLOOR PLAN VALIDATION
     // --------------------------------------------------
 
+    const isRequiredTextMissing = (value) =>
+        isMissing(value) || String(value).includes('Not entered yet');
+
     const plotComplete =
-        !isMissing(designName) &&
-        !isMissing(plotSize) &&
-        !isMissing(dimension);
+        !isRequiredTextMissing(designName) &&
+        !isRequiredTextMissing(plotSize) &&
+        !isRequiredTextMissing(dimension);
 
     const floorPlansComplete = files.length > 0;
 
@@ -529,21 +927,6 @@ export default function PreviewDesignPage() {
             },
         ];
 
-        const boqItems = [
-            {
-                label: 'Ground Floor BOQ',
-                value: groundBoq.length
-                    ? `${groundBoq.length} Materials`
-                    : 'Not entered yet',
-            },
-            {
-                label: 'First Floor BOQ',
-                value: firstBoq.length
-                    ? `${firstBoq.length} Materials`
-                    : 'Not entered yet',
-            },
-        ];
-
         return [
             {
                 id: 'plot',
@@ -614,13 +997,108 @@ export default function PreviewDesignPage() {
                 modalItems: roofItems,
             },
             {
-                id: 'boq-summary',
-                title: 'BOQ Summary',
-                description: 'Construction materials and quantities',
-                icon: ClipboardList,
-                complete: boqComplete,
-                completePath: '/architect/house-construction-boq',
-                modalItems: boqItems,
+                id: 'ground-finishing-part1',
+                title: 'Ground Floor Finishing – Part 1',
+                description: 'Flooring, walls, paint, doors and windows',
+                icon: Layers,
+                complete: groundPart1Complete,
+                completePath: '/architect/ground-floor-finishing',
+                modalItems: [
+                    {
+                        label: 'Floor',
+                        value: 'Ground Floor',
+                    },
+                    {
+                        label: 'Rooms',
+                        value: finishingPart1.groundFloor?.rooms?.length
+                            ? `${finishingPart1.groundFloor.rooms.length} Rooms`
+                            : 'Not entered yet',
+                    },
+                    {
+                        label: 'Finishing selections',
+                        value: groundPart1Complete
+                            ? 'All required fields completed'
+                            : 'Required fields are missing',
+                    },
+                ],
+            },
+            {
+                id: 'ground-finishing-part2',
+                title: 'Ground Floor Finishing – Part 2',
+                description: 'Bathroom, kitchen and electrical fittings',
+                icon: Package,
+                complete: groundPart2Complete,
+                completePath: '/architect/ground-floor-finishing-part2',
+                modalItems: [
+                    {
+                        label: 'Floor',
+                        value: 'Ground Floor',
+                    },
+                    {
+                        label: 'Rooms',
+                        value: finishingPart2.groundFloor?.rooms?.length
+                            ? `${finishingPart2.groundFloor.rooms.length} Rooms`
+                            : 'Not entered yet',
+                    },
+                    {
+                        label: 'Fittings',
+                        value: groundPart2Complete
+                            ? 'All applicable fields completed'
+                            : 'Required fields are missing',
+                    },
+                ],
+            },
+            {
+                id: 'first-finishing-part1',
+                title: 'First Floor Finishing – Part 1',
+                description: 'Flooring, walls, paint, doors and windows',
+                icon: Layers,
+                complete: firstPart1Complete,
+                completePath: '/architect/first-floor-finishing',
+                modalItems: [
+                    {
+                        label: 'Floor',
+                        value: 'First Floor',
+                    },
+                    {
+                        label: 'Rooms',
+                        value: finishingPart1.firstFloor?.rooms?.length
+                            ? `${finishingPart1.firstFloor.rooms.length} Rooms`
+                            : 'Not entered yet',
+                    },
+                    {
+                        label: 'Finishing selections',
+                        value: firstPart1Complete
+                            ? 'All required fields completed'
+                            : 'Required fields are missing',
+                    },
+                ],
+            },
+            {
+                id: 'first-finishing-part2',
+                title: 'First Floor Finishing – Part 2',
+                description: 'Bathroom, kitchen and electrical fittings',
+                icon: Package,
+                complete: firstPart2Complete,
+                completePath: '/architect/first-floor-finishing-part2',
+                modalItems: [
+                    {
+                        label: 'Floor',
+                        value: 'First Floor',
+                    },
+                    {
+                        label: 'Rooms',
+                        value: finishingPart2.firstFloor?.rooms?.length
+                            ? `${finishingPart2.firstFloor.rooms.length} Rooms`
+                            : 'Not entered yet',
+                    },
+                    {
+                        label: 'Fittings',
+                        value: firstPart2Complete
+                            ? 'All applicable fields completed'
+                            : 'Required fields are missing',
+                    },
+                ],
             },
         ];
     }, [
@@ -641,12 +1119,14 @@ export default function PreviewDesignPage() {
         groundRoof,
         firstRoof,
         roofComplete,
-        boq,
-        groundBoq,
-        firstBoq,
-        boqComplete,
         plotComplete,
         floorPlansComplete,
+        groundPart1Complete,
+        firstPart1Complete,
+        groundPart2Complete,
+        firstPart2Complete,
+        finishingPart1,
+        finishingPart2,
     ]);
 
     // --------------------------------------------------
@@ -657,15 +1137,23 @@ export default function PreviewDesignPage() {
         (card) => !card.complete
     );
 
+    const boqComplete =
+        constructionBoqComplete && finishingBoqComplete;
+
     const allSectionsComplete =
         !loading &&
         !error &&
-        detailCards.length === 6 &&
-        incompleteSections.length === 0;
+        detailCards.length === TOTAL_SECTIONS &&
+        incompleteSections.length === 0 &&
+        boqComplete;
 
     const completedCount = detailCards.filter(
         (card) => card.complete
     ).length;
+
+    const completionPercentage = Math.round(
+        (completedCount / TOTAL_SECTIONS) * 100
+    );
 
     // --------------------------------------------------
     // NAVIGATION
@@ -704,6 +1192,20 @@ export default function PreviewDesignPage() {
             return;
         }
 
+        if (!constructionBoqComplete) {
+            setPublishValidationError(
+                'Please complete the Construction Bill of Quantities before publishing.'
+            );
+            return;
+        }
+
+        if (!finishingBoqComplete) {
+            setPublishValidationError(
+                'Please complete the Finishing Bill of Quantities before publishing.'
+            );
+            return;
+        }
+
         setPublishValidationError('');
 
         navigate('/architect/design-published', {
@@ -727,6 +1229,7 @@ export default function PreviewDesignPage() {
         return (
             <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
                 <LoaderCircle className="h-9 w-9 animate-spin text-blue-600" />
+
                 <p className="text-sm font-semibold text-slate-500">
                     Loading design preview...
                 </p>
@@ -789,7 +1292,7 @@ export default function PreviewDesignPage() {
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
 
                     <span className="text-xs font-bold text-slate-700">
-                        {completedCount} of 6 Sections Completed
+                        {completedCount} of {TOTAL_SECTIONS} Sections Completed
                     </span>
                 </div>
             </div>
@@ -802,7 +1305,7 @@ export default function PreviewDesignPage() {
                     </span>
 
                     <span className="text-sm font-extrabold text-blue-700">
-                        {Math.round((completedCount / 6) * 100)}%
+                        {completionPercentage}%
                     </span>
                 </div>
 
@@ -810,7 +1313,7 @@ export default function PreviewDesignPage() {
                     <div
                         className="h-full rounded-full bg-blue-600 transition-all duration-500"
                         style={{
-                            width: `${(completedCount / 6) * 100}%`,
+                            width: `${completionPercentage}%`,
                         }}
                     />
                 </div>
@@ -884,9 +1387,7 @@ export default function PreviewDesignPage() {
 
                                 <button
                                     type="button"
-                                    onClick={() =>
-                                        setActiveSection(section)
-                                    }
+                                    onClick={() => setActiveSection(section)}
                                     className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-900"
                                 >
                                     <Eye className="h-3.5 w-3.5" />
@@ -949,11 +1450,31 @@ export default function PreviewDesignPage() {
                             </p>
 
                             <p className="mt-1 text-xs text-amber-700">
-                                Complete all six sections before publishing.
-                                Missing sections:{' '}
-                                {incompleteSections
-                                    .map((section) => section.title)
-                                    .join(', ')}
+                                Complete all nine preview sections before
+                                publishing.
+
+                                {incompleteSections.length > 0 && (
+                                    <>
+                                        {' '}Missing sections:{' '}
+                                        {incompleteSections
+                                            .map((section) => section.title)
+                                            .join(', ')}
+                                    </>
+                                )}
+
+                                {!constructionBoqComplete && (
+                                    <>
+                                        {' '}Construction BOQ is also
+                                        incomplete.
+                                    </>
+                                )}
+
+                                {!finishingBoqComplete && (
+                                    <>
+                                        {' '}Finishing BOQ is also
+                                        incomplete.
+                                    </>
+                                )}
                             </p>
                         </div>
                     </div>
@@ -965,7 +1486,7 @@ export default function PreviewDesignPage() {
                 <button
                     type="button"
                     onClick={() =>
-                        navigate('/architect/house-construction-boq', {
+                        navigate('/architect/finishing-boq', {
                             state: {
                                 ...state,
                                 designId,

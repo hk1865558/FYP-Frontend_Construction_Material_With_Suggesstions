@@ -11,7 +11,7 @@ import {
     HardHat,
 } from 'lucide-react';
 
-import heroImage from '../../../assets/hero1.jpg';
+import heroImage from '../../../assets/hero1.png';
 import StatCard from '../../../components/architect/StatCard';
 import DesignCard from '../../../components/architect/DesignCard';
 import api from '../../../services/api';

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 import api from '../../../services/api';
-import heroImage from '../../../assets/hero1.jpg';
+import heroImage from '../../../assets/hero1.png';
 import SpaceCounterCard from '../../../components/architect/SpaceCounterCard';
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024;

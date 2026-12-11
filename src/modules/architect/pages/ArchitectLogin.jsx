@@ -192,29 +192,7 @@ const handleSubmit = async (e) => {
                                 </button>
                             </div>
 
-                            <div className="flex items-center gap-3 py-1">
-                                <div className="h-px flex-1 bg-slate-200" />
-
-                                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                    OR
-                                </span>
-
-                                <div className="h-px flex-1 bg-slate-200" />
-                            </div>
-
-                            <button
-                                type="button"
-                                disabled
-                                title="Google login is not configured yet"
-                                className="flex h-11 w-full cursor-not-allowed items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-400 shadow-2xs sm:text-sm"
-                            >
-                                <span className="text-base font-extrabold leading-none text-[#4285F4]">
-                                    G
-                                </span>
-
-                                <span>Google Login (Coming Soon)</span>
-                            </button>
-
+                            
                             <p className="pt-1 text-center text-xs text-slate-500 sm:text-sm">
                                 Don&apos;t have an account?{' '}
                                 <Link

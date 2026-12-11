@@ -1,3 +1,4 @@
+
 import { Home, BrickWall, Package, Mountain, AlignJustify } from 'lucide-react';
 
 function getMaterialIcon(key) {
@@ -40,7 +41,6 @@ export default function FloorBoqCard({
     cardTitle,
     floorBadgeLabel,
     items = [],
-    onChangeQuantity,
 }) {
     return (
         <section className="flex min-w-0 flex-col rounded-2xl border border-slate-200/75 bg-white p-4 shadow-2xs sm:p-6">
@@ -53,6 +53,7 @@ export default function FloorBoqCard({
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0b1d39] text-white">
                     <Home className="h-4 w-4" strokeWidth={2.2} />
                 </span>
+
                 <span className="truncate text-xs font-extrabold text-slate-900 sm:text-sm">
                     {floorBadgeLabel}
                 </span>
@@ -65,7 +66,7 @@ export default function FloorBoqCard({
                 <span className="text-center">Unit</span>
             </div>
 
-            {/* MATERIAL ROWS */}
+            {/* AUTOMATICALLY CALCULATED MATERIAL ROWS */}
             <div className="mt-1.5 divide-y divide-slate-200/70 rounded-xl border border-slate-200/75 bg-white">
                 {items.map((item) => {
                     const { Icon, iconClass, bgClass } = getMaterialIcon(item.key);
@@ -81,19 +82,23 @@ export default function FloorBoqCard({
                                 >
                                     <Icon className="h-4 w-4" strokeWidth={2} />
                                 </span>
+
                                 <span className="break-words text-xs font-bold leading-snug text-slate-900 sm:text-sm">
                                     {item.material}
                                 </span>
                             </div>
-                            <input
-                                type="number"
-                                min="0"
-                                value={item.quantity}
-                                onChange={(e) => onChangeQuantity(item.key, e.target.value)}
-                                aria-label={`${floorBadgeLabel} ${item.material} quantity`}
-                                className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-center text-xs font-bold text-slate-800 transition focus:border-blue-400 focus:outline-none sm:text-sm"
-                            />
 
+                            {/* READ-ONLY CALCULATED QUANTITY */}
+                            <div
+                                aria-label={`${floorBadgeLabel} ${item.material} calculated quantity`}
+                                className="flex h-9 w-full items-center justify-center rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold tabular-nums text-slate-800 sm:text-sm"
+                            >
+                                {Number(item.quantity || 0).toLocaleString('en-PK', {
+                                    maximumFractionDigits: 3,
+                                })}
+                            </div>
+
+                            {/* UNIT */}
                             <div className="flex h-9 w-full items-center justify-center rounded-lg border border-slate-200/90 bg-slate-50/70 px-2 text-xs font-medium text-slate-600">
                                 {item.unit}
                             </div>

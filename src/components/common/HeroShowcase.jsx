@@ -1,5 +1,5 @@
 import { House } from 'lucide-react';
-import defaultHeroImage from '../../assets/hero1.jpg';
+import defaultHeroImage from '../../assets/hero1.png';
 
 export default function HeroShowcase({
     image = defaultHeroImage,

@@ -12,7 +12,7 @@ import {
     Trash2,
 } from 'lucide-react';
 
-import houseHeroImg from '../../../assets/hero1.jpg';
+import houseHeroImg from '../../../assets/hero1.png';
 import api from '../../../services/api';
 
 
